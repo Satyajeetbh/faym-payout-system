@@ -14,6 +14,34 @@ Key goals
 
 ---
 
+## Recent additions
+
+- Users API: `POST /api/users` and `GET /api/users/:id` were added. Use these to create and fetch users (thin controller, Zod validation, calls UserRepository).
+- Seed script: `prisma/seed.ts` seeds the assignment example (user `john_doe` and three pending sales). It is idempotent and can be run with `npx prisma db seed`.
+
+How to run these new pieces
+
+1. Seed the example data (idempotent):
+
+```bash
+npx prisma db seed
+```
+
+The script prints the created user's id (or the existing user's id) to the console.
+
+2. Users API
+
+- Create user:
+  POST http://localhost:3000/api/users
+  Body: { "username": "john_doe" }
+
+- Get user:
+  GET http://localhost:3000/api/users/:id
+
+(These follow the same controller pattern as other endpoints and return `{ success: true, data: ... }`.)
+
+---
+
 ## Architecture
 
 High-level layers:

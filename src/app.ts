@@ -18,11 +18,13 @@ import salesRouter from './routes/sales';
 import advanceRouter from './routes/advancePayout';
 import reconciliationRouter from './routes/reconciliation';
 import withdrawalsRouter from './routes/withdrawals';
+import usersRouter from './routes/users';
 
 app.use('/api/sales', salesRouter);
 app.use('/api/advance-payout', advanceRouter);
 app.use('/api/reconciliation', reconciliationRouter);
 app.use('/api/withdrawals', withdrawalsRouter);
+app.use('/api/users', usersRouter);
 
 // 404 handler
 app.use((req, res) => {
