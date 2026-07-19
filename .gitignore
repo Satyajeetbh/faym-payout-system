@@ -1,0 +1,33 @@
+# Node dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables (keep example checked in)
+.env
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Test output / coverage
+coverage/
+.nyc_output/
+.vitest/
+
+# Prisma local DB (if used during development)
+prisma/dev.db
+payout_db_backup.sql
+
+# Docker override files (local development)
+docker-compose.override.yml

@@ -1,0 +1,131 @@
+// Prisma schema for Faym payout system
+// Implements Phase 2: database models, enums, indexes, and constraints
+// IMPORTANT: This file is authoritative for the database schema for Phase 2.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // The DATABASE_URL will be read from the environment (.env) at runtime
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+// Sale status lifecycle
+enum SaleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Transaction types per the updated ledger design
+enum TransactionType {
+  ADVANCE
+  FINAL
+  ADJUSTMENT
+  WITHDRAWAL
+  WITHDRAWAL_REVERSAL
+}
+
+// Ledger entry status
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+// Withdrawal operational status
+enum WithdrawalStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REJECTED
+  CANCELLED
+}
+
+// Models
+
+// User: represents an affiliate. withdrawableBalance is a cached balance (signed Decimal).
+model User {
+  id                  String               @id @default(uuid()) @db.Uuid
+  username            String               @unique
+  withdrawableBalance Decimal              @default("0.00") @db.Decimal(18,2)
+  lastWithdrawalAt    DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  // Relations
+  sales               Sale[]
+  withdrawals         Withdrawal[]
+  payouts             PayoutTransaction[]  @relation("user_payouts")
+
+}
+
+// Sale: represents an affiliate sale. advancePaid and advanceAmount track advance state.
+model Sale {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @db.Uuid
+  user          User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  brand         String
+  earning       Decimal            @db.Decimal(18,2)
+  status        SaleStatus         @default(PENDING)
+  advancePaid   Boolean            @default(false)
+  advanceAmount Decimal            @default("0.00") @db.Decimal(18,2)
+  reconciledAt  DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  payouts       PayoutTransaction[] @relation("sale_payouts")
+
+  @@index([userId, status])
+}
+
+// Withdrawal: operational record for withdrawals. Financial movement is recorded in PayoutTransaction.
+model Withdrawal {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  amount       Decimal          @db.Decimal(18,2)
+  status       WithdrawalStatus @default(PENDING)
+  requestedAt  DateTime         @default(now())
+  processedAt  DateTime?
+  failureReason String? @db.Text
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  payouts      PayoutTransaction[] @relation("withdrawal_payouts")
+
+  @@index([userId])
+  @@index([requestedAt])
+}
+
+// PayoutTransaction: the financial ledger. Every balance-changing operation must create a row here.
+// amount is SIGNED: positive = credit to user's withdrawableBalance; negative = debit.
+model PayoutTransaction {
+  id              String            @id @default(uuid()) @db.Uuid
+  userId          String            @db.Uuid
+  user            User              @relation(fields: [userId], references: [id], onDelete: Restrict, name: "user_payouts")
+
+  saleId          String?           @db.Uuid
+  sale            Sale?             @relation(fields: [saleId], references: [id], onDelete: Restrict, name: "sale_payouts")
+
+  withdrawalId    String?           @db.Uuid
+  withdrawal      Withdrawal?       @relation(fields: [withdrawalId], references: [id], onDelete: Restrict, name: "withdrawal_payouts")
+
+  type            TransactionType
+  amount          Decimal           @db.Decimal(18,2)
+  status          TransactionStatus @default(SUCCESS)
+  idempotencyKey  String?           @unique
+  metadata        Json?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([saleId])
+  @@index([withdrawalId])
+
+
+}
