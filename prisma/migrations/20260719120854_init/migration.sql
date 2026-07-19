@@ -74,13 +74,7 @@ CREATE TABLE "PayoutTransaction" (
 CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
 
 -- CreateIndex
-CREATE INDEX "User_username_idx" ON "User"("username");
-
--- CreateIndex
-CREATE INDEX "Sale_userId_idx" ON "Sale"("userId");
-
--- CreateIndex
-CREATE INDEX "Sale_status_idx" ON "Sale"("status");
+CREATE INDEX "Sale_userId_status_idx" ON "Sale"("userId", "status");
 
 -- CreateIndex
 CREATE INDEX "Withdrawal_userId_idx" ON "Withdrawal"("userId");
@@ -99,9 +93,6 @@ CREATE INDEX "PayoutTransaction_saleId_idx" ON "PayoutTransaction"("saleId");
 
 -- CreateIndex
 CREATE INDEX "PayoutTransaction_withdrawalId_idx" ON "PayoutTransaction"("withdrawalId");
-
--- CreateIndex
-
 
 -- AddForeignKey
 ALTER TABLE "Sale" ADD CONSTRAINT "Sale_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
